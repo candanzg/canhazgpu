@@ -33,7 +33,7 @@ Use --force to reinitialize an existing pool (this will clear all reservations).
 func init() {
 	adminCmd.Flags().IntP("gpus", "g", 0, "Number of GPUs available on this machine (required)")
 	adminCmd.Flags().Bool("force", false, "Force reinitialization even if already initialized")
-	adminCmd.Flags().StringP("provider", "p", "", "GPU provider to use (nvidia, amd, or fake). If not specified, auto-detect available provider. Use 'fake' for development/testing without real GPUs")
+	adminCmd.Flags().StringP("provider", "p", "", "GPU provider to use (nvidia, amd, npu, or fake). If not specified, auto-detect available provider. Use 'fake' for development/testing without real GPUs")
 	if err := adminCmd.MarkFlagRequired("gpus"); err != nil {
 		// This should not happen in practice, but handle it
 		panic(fmt.Sprintf("Failed to mark gpus flag as required: %v", err))
@@ -63,8 +63,8 @@ func runAdmin(ctx context.Context, gpuCount int, force bool, explicitProvider st
 		fmt.Printf("Using explicitly specified GPU provider: %s\n", explicitProvider)
 
 		// Validate provider name
-		if explicitProvider != "nvidia" && explicitProvider != "amd" && explicitProvider != "fake" {
-			return fmt.Errorf("invalid provider '%s'. Valid providers are: nvidia, amd, fake", explicitProvider)
+		if explicitProvider != "nvidia" && explicitProvider != "amd" && explicitProvider != "npu" && explicitProvider != "fake" {
+			return fmt.Errorf("invalid provider '%s'. Valid providers are: nvidia, amd, npu, fake", explicitProvider)
 		}
 
 		// For fake provider, skip availability check
@@ -97,7 +97,7 @@ func runAdmin(ctx context.Context, gpuCount int, force bool, explicitProvider st
 		availableProviders := pm.GetAvailableProviders()
 
 		if len(availableProviders) == 0 {
-			return fmt.Errorf("no GPU providers available (nvidia-smi, amd-smi not found)")
+			return fmt.Errorf("no GPU providers available (nvidia-smi, amd-smi, npu-smi not found)")
 		}
 
 		if len(availableProviders) > 1 {

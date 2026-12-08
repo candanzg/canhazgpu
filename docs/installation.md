@@ -7,6 +7,7 @@
 - **GPUs** with appropriate management tools:
   - **NVIDIA GPUs**: nvidia-smi available
   - **AMD GPUs**: amd-smi available (ROCm 5.7+)
+  - **Ascend NPUs**: npu-smi available
 - **System access** to `/proc` filesystem or `ps` command for user detection
 
 ## Dependencies
@@ -70,6 +71,17 @@ amd-smi list
 ```
 
 If not installed, install ROCm drivers for your system:
+
+### Ascend NPUs
+
+Ensure npu-smi is available:
+
+```bash
+npu-smi info
+# Should display NPU information
+```
+
+If not installed, install the Ascend driver and firmware for your system.
 
 ## Install canhazgpu
 

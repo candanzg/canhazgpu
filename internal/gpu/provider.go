@@ -33,6 +33,7 @@ func NewProviderManager() *ProviderManager {
 		providers: []GPUProvider{
 			NewNVIDIAProvider(),
 			NewAMDProvider(),
+			NewNPUProvider(),
 		},
 	}
 }
@@ -47,6 +48,8 @@ func NewProviderManagerFromNames(providerNames []string) *ProviderManager {
 			providers = append(providers, NewNVIDIAProvider())
 		case "amd":
 			providers = append(providers, NewAMDProvider())
+		case npuProviderName:
+			providers = append(providers, NewNPUProvider())
 		case "fake":
 			// Create with 0 GPUs; count will be set from Redis when used
 			providers = append(providers, NewFakeProvider(0))
@@ -102,6 +105,15 @@ func (pm *ProviderManager) DetectAllGPUUsageWithoutChecks(ctx context.Context) (
 	// Use the first (and only) provider
 	provider := pm.providers[0]
 	return provider.DetectGPUUsage(ctx)
+}
+
+// VisibleDevicesEnv returns the environment variable a provider uses to
+// restrict which devices a process can see.
+func VisibleDevicesEnv(providerName string) string {
+	if providerName == npuProviderName {
+		return "ASCEND_RT_VISIBLE_DEVICES"
+	}
+	return "CUDA_VISIBLE_DEVICES"
 }
 
 // GetTotalGPUCount returns the total number of GPUs from the available provider

@@ -616,7 +616,7 @@ Clear description of the bug
 - OS: Ubuntu 22.04
 - Go: 1.23.0 (if building from source)
 - Redis: 7.0.0
-- GPU Provider: nvidia / amd
+- GPU Provider: nvidia / amd / npu
 - GPU Driver: 535.129.03
 - canhazgpu version: 1.0.0
 

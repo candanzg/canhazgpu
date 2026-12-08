@@ -13,7 +13,7 @@ Commands:
   release     Release manually reserved GPUs held by the current user
   report      Generate GPU usage reports
   reserve     Reserve GPUs manually for a specified duration
-  run         Reserve GPUs and run a command with CUDA_VISIBLE_DEVICES set
+  run         Reserve GPUs and run a command with the device visibility env var set
   schedule    Show the GPU booking schedule for a day
   status      Show current GPU allocation status
   violations  Show GPU usage that bypassed the reservation system
@@ -103,7 +103,7 @@ canhazgpu admin --gpus <count> [--force] [--provider <type>]
 **Options:**
 - `--gpus`: Number of GPUs available on this machine (required)
 - `--force`: Force reinitialization even if already initialized
-- `--provider`: GPU provider type (`nvidia`, `amd`, or `fake`). Auto-detected if not specified.
+- `--provider`: GPU provider type (`nvidia`, `amd`, `npu`, or `fake`). Auto-detected if not specified.
 
 **Examples:**
 ```bash
@@ -116,6 +116,9 @@ canhazgpu admin --gpus 8 --provider nvidia
 # Use AMD GPUs
 canhazgpu admin --gpus 4 --provider amd
 
+# Use Ascend NPUs (count is the number of chips)
+canhazgpu admin --gpus 8 --provider npu
+
 # Use fake provider for development/testing (no real GPUs required)
 canhazgpu admin --gpus 4 --provider fake
 
@@ -125,7 +128,7 @@ canhazgpu admin --gpus 4 --force
 
 !!! tip "Fake Provider for Development"
     Use `--provider fake` to develop and test canhazgpu on systems without actual GPUs.
-    The fake provider simulates GPU behavior without requiring nvidia-smi or amd-smi.
+    The fake provider simulates GPU behavior without requiring nvidia-smi, amd-smi or npu-smi.
 
 !!! warning "Destructive Operation"
     Using `--force` will clear all existing reservations. Use with caution in production.
@@ -309,7 +312,7 @@ canhazgpu run --wait 30m --gpus 4 -- python train.py
 2. Excludes GPUs that are in use without reservation
 3. If GPUs unavailable, waits in queue (unless `--nonblock` is set)
 4. Reserves the requested number of GPUs using MRU-per-user allocation (with LRU fallback)
-5. Sets `CUDA_VISIBLE_DEVICES` to the allocated GPU IDs
+5. Sets the provider's device visibility variable to the allocated GPU IDs (`CUDA_VISIBLE_DEVICES`, or `ASCEND_RT_VISIBLE_DEVICES` for Ascend NPUs)
 6. Runs your command
 7. Automatically releases GPUs when the command finishes
 8. Maintains a heartbeat while running to keep the reservation active

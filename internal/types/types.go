@@ -89,14 +89,14 @@ func (ft FlexibleTime) ToTime() time.Time {
 	return ft.Time
 }
 
-// GPUUsage represents actual GPU usage detected via nvidia-smi
+// GPUUsage represents actual GPU/NPU usage detected via the provider's tooling
 type GPUUsage struct {
 	GPUID              int              `json:"gpu_id"`
 	MemoryMB           int              `json:"memory_mb"`
 	UtilizationPercent int              `json:"utilization_percent,omitempty"` // GPU utilization reported by the provider (0-100)
 	Processes          []GPUProcessInfo `json:"processes"`
 	Users              map[string]bool  `json:"users"`
-	Provider           string           `json:"provider"` // "nvidia" or "amd"
+	Provider           string           `json:"provider"` // "nvidia", "amd", or "npu"
 	Model              string           `json:"model"`    // GPU model name (e.g., "H100", "RTX 4090") or "AMD"
 }
 

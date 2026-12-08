@@ -384,7 +384,8 @@ func getRemoteStatus(ctx context.Context, host string) ([]gpu.GPUStatusInfo, err
 	return result, nil
 }
 
-// getRemoteGPUModel tries to detect GPU model directly via nvidia-smi or amd-smi
+// getRemoteGPUModel tries to detect GPU model directly via nvidia-smi, amd-smi
+// or npu-smi
 func getRemoteGPUModel(ctx context.Context, host string) string {
 	// Try nvidia-smi first
 	stdout, _, err := utils.ExecuteRemoteCommand(ctx, host,
@@ -397,6 +398,14 @@ func getRemoteGPUModel(ctx context.Context, host string) string {
 	stdout, _, err = utils.ExecuteRemoteCommand(ctx, host,
 		"amd-smi list --json 2>/dev/null | jq -r '.[0].name' 2>/dev/null")
 	if err == nil && stdout != "" && stdout != "null" {
+		return strings.TrimSpace(stdout)
+	}
+
+	// Try npu-smi (Ascend). The Name column may or may not carry the
+	// "Ascend" prefix, so match both "Ascend 910B3" and "910B3".
+	stdout, _, err = utils.ExecuteRemoteCommand(ctx, host,
+		"npu-smi info 2>/dev/null | grep -m1 -oE '(Ascend[ -]?)?(910|310)[A-Za-z0-9]*'")
+	if err == nil && stdout != "" {
 		return strings.TrimSpace(stdout)
 	}
 

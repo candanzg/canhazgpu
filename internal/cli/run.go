@@ -31,12 +31,14 @@ func (e *ExitCodeError) Error() string {
 
 var runCmd = &cobra.Command{
 	Use:   "run",
-	Short: "Reserve GPUs and run a command with CUDA_VISIBLE_DEVICES set",
-	Long: `Reserve GPUs and run a command with CUDA_VISIBLE_DEVICES automatically set.
+	Short: "Reserve GPUs and run a command with the device visibility env var set",
+	Long: `Reserve GPUs and run a command with the device visibility environment variable
+automatically set (CUDA_VISIBLE_DEVICES for NVIDIA/AMD, ASCEND_RT_VISIBLE_DEVICES
+for Ascend NPUs).
 
 The command will:
 1. Reserve the requested number of GPUs (or specific GPU IDs)
-2. Set CUDA_VISIBLE_DEVICES to the allocated GPU IDs
+2. Set the provider's device visibility variable to the allocated GPU IDs
 3. Run your command with full interactive terminal support
 4. Automatically release GPUs when the command finishes
 5. Maintain a heartbeat while running to keep the reservation active
@@ -246,6 +248,14 @@ func runRun(ctx context.Context, gpuCount int, gpuIDs []int, timeoutStr string, 
 	// Sort GPU IDs for consistent ordering in output and environment variable
 	sort.Ints(allocatedGPUs)
 
+	// The provider decides which environment variable frameworks read
+	providerName, err := client.GetAvailableProvider(ctx)
+	if err != nil {
+		_ = client.Close()
+		return fmt.Errorf("failed to determine GPU provider: %v", err)
+	}
+	visibleDevicesEnv := gpu.VisibleDevicesEnv(providerName)
+
 	// Build GPU list string for supervisor
 	gpuListParts := make([]string, len(allocatedGPUs))
 	for i, gpuID := range allocatedGPUs {
@@ -308,14 +318,15 @@ func runRun(ctx context.Context, gpuCount int, gpuIDs []int, timeoutStr string, 
 		return fmt.Errorf("command not found: %s", command[0])
 	}
 
-	// Set up environment with CUDA_VISIBLE_DEVICES, replacing any existing value
+	// Set up environment with the provider's device visibility variable,
+	// replacing any existing value
 	var env []string
 	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, "CUDA_VISIBLE_DEVICES=") {
+		if !strings.HasPrefix(e, visibleDevicesEnv+"=") {
 			env = append(env, e)
 		}
 	}
-	env = append(env, fmt.Sprintf("CUDA_VISIBLE_DEVICES=%s", gpuListStr))
+	env = append(env, fmt.Sprintf("%s=%s", visibleDevicesEnv, gpuListStr))
 
 	// Exec the user's command - this replaces the current process
 	// The supervisor will continue running and monitor our PID

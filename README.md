@@ -83,8 +83,8 @@ canhazgpu web --port 8080
 - **MRU-per-user allocation**: Smart GPU affinity using most recently used per-user strategy with LRU fallback
 - **Specific GPU reservation**: Reserve exact GPU IDs when needed (e.g., --gpu-ids 1,3)
 - **Unreserved usage detection**: Identifies GPUs in use without proper reservations
-- **Real-time validation**: Uses nvidia-smi or amd-smi to verify actual GPU usage
-- **Multi-provider support**: Supports both NVIDIA and AMD GPUs with automatic detection
+- **Real-time validation**: Uses nvidia-smi, amd-smi or npu-smi to verify actual device usage
+- **Multi-provider support**: Supports NVIDIA, AMD and Ascend NPU devices with automatic detection
 - **Flexible reservations**: Support for both command execution and manual reservations
 - **Reservation reporting**: Track and analyze GPU reservation patterns over time by user
 - **Web dashboard**: Real-time monitoring interface with status and reservation reports
@@ -121,6 +121,7 @@ For detailed usage, configuration, and administration:
 - **GPUs** with appropriate management tools:
   - **NVIDIA GPUs**: nvidia-smi available
   - **AMD GPUs**: amd-smi available (ROCm 5.7+)
+  - **Ascend NPUs**: npu-smi available
 - **System access** to `/proc` filesystem or `ps` command
 
 ## Installation
@@ -146,11 +147,13 @@ Then initialize the GPU pool:
 canhazgpu admin --gpus $(nvidia-smi -L | wc -l)  # For NVIDIA
 # OR
 canhazgpu admin --gpus $(amd-smi list --json | jq 'length')  # For AMD
+# OR
+canhazgpu admin --gpus 8 --provider npu  # For Ascend NPUs (number of chips)
 ```
 
 ## How It Works
 
-1. **Validation**: Uses nvidia-smi or amd-smi to detect actual GPU usage and identify conflicts
+1. **Validation**: Uses nvidia-smi, amd-smi or npu-smi to detect actual usage and identify conflicts
 2. **Coordination**: Uses Redis for distributed state management and race condition prevention
 3. **Queueing**: FCFS queue; the first entry whose full request can be satisfied is allocated, so no GPUs are held by a job that cannot start yet
 4. **Allocation**: MRU-per-user (Most Recently Used per user) strategy provides GPU affinity with LRU fallback for fair distribution

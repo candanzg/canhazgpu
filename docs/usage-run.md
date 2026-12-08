@@ -80,10 +80,10 @@ canhazgpu run --gpus 1 -- jupyter notebook --ip=0.0.0.0 --port=8888
 
 When you run `canhazgpu run --gpus 2 -- python train.py`, here's what happens:
 
-1. **GPU Validation**: Uses nvidia-smi to check actual GPU usage
+1. **Device Validation**: Uses nvidia-smi, amd-smi or npu-smi to check actual usage
 2. **Conflict Detection**: Identifies GPUs in use without proper reservations
 3. **Allocation**: Reserves 2 GPUs using the MRU-per-user strategy (with LRU fallback)
-4. **Environment Setup**: Sets `CUDA_VISIBLE_DEVICES` to the allocated GPU IDs (e.g., "0,3")
+4. **Environment Setup**: Sets the provider's visibility variable to the allocated GPU IDs (e.g., `CUDA_VISIBLE_DEVICES=0,3`, or `ASCEND_RT_VISIBLE_DEVICES` on Ascend)
 5. **Command Execution**: Runs `python train.py` with the GPU environment
 6. **Heartbeat**: Maintains reservation with periodic heartbeats while running
 7. **Idle Watch**: Releases the reservation if no holder GPU usage is detected within the idle timeout
@@ -93,10 +93,11 @@ When you run `canhazgpu run --gpus 2 -- python train.py`, here's what happens:
 
 The `run` command automatically sets:
 
-- `CUDA_VISIBLE_DEVICES`: Comma-separated list of allocated GPU IDs
+- `CUDA_VISIBLE_DEVICES`: Comma-separated list of allocated GPU IDs (NVIDIA/AMD)
+- `ASCEND_RT_VISIBLE_DEVICES`: Comma-separated list of allocated device IDs (Ascend NPU)
 - Your command sees only the reserved GPUs as GPU 0, 1, 2, etc.
 
-Example: If GPUs 1 and 3 are allocated, `CUDA_VISIBLE_DEVICES=1,3` is set, and your PyTorch code will see them as `cuda:0` and `cuda:1`.
+Example: If GPUs 1 and 3 are allocated, `CUDA_VISIBLE_DEVICES=1,3` is set, and your PyTorch code will see them as `cuda:0` and `cuda:1`. On an Ascend host the same IDs are exported through `ASCEND_RT_VISIBLE_DEVICES`.
 
 ## Advanced Usage
 

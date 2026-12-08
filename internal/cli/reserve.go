@@ -79,9 +79,10 @@ Time formats supported by --start and --end:
 - +2h (relative to now)
 
 IMPORTANT: Unlike 'canhazgpu run', this command does NOT automatically set
-CUDA_VISIBLE_DEVICES. After reserving, the target user sets the environment
-variable based on the GPU IDs shown in the output:
-  export CUDA_VISIBLE_DEVICES=1,3
+the device visibility environment variable. After reserving, the target user
+sets the variable based on the GPU IDs shown in the output:
+  export CUDA_VISIBLE_DEVICES=1,3        # NVIDIA / AMD
+  export ASCEND_RT_VISIBLE_DEVICES=1,3   # Ascend NPU
 
 Example usage:
   sudo canhazgpu reserve --user alice --gpus 2 --duration 4h
@@ -276,7 +277,13 @@ func runReserve(ctx context.Context, opts reserveOptions) error {
 	// Sort GPU IDs for consistent ordering in output and environment variable
 	sort.Ints(allocatedGPUs)
 
-	// Build list for CUDA_VISIBLE_DEVICES
+	providerName, err := client.GetAvailableProvider(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to determine GPU provider: %v", err)
+	}
+	visibleDevicesEnv := gpu.VisibleDevicesEnv(providerName)
+
+	// Build list for the device visibility environment variable
 	ids := make([]string, len(allocatedGPUs))
 	for i, id := range allocatedGPUs {
 		ids[i] = strconv.Itoa(id)
@@ -297,8 +304,8 @@ func runReserve(ctx context.Context, opts reserveOptions) error {
 	}
 
 	fmt.Printf(
-		"\nRun the following command as %s to run only on these GPUs:\nexport CUDA_VISIBLE_DEVICES=%s\n",
-		targetUser, strings.Join(ids, ","),
+		"\nRun the following command as %s to run only on these GPUs:\nexport %s=%s\n",
+		targetUser, visibleDevicesEnv, strings.Join(ids, ","),
 	)
 
 	return nil
