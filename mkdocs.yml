@@ -62,6 +62,7 @@ nav:
     - Quick Start: quickstart.md
     - Quick Start (中文): quickstart-zh.md
     - 安装部署与使用说明 (中文): guide-zh.md
+    - NPU 安装部署与使用说明 (中文): guide-npu-zh.md
     - 用户快速上手: quick-quick-start.md
   - Usage:
     - Commands Overview: commands.md
