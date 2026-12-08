@@ -381,8 +381,13 @@ npu web --host 127.0.0.1 --port 8080
 在**你自己的电脑**上执行：
 
 ```bash
-ssh -N -L 8080:localhost:8080 root@<服务器IP>
+ssh -N -L 8080:127.0.0.1:8080 root@<服务器IP>
 ```
+
+> **隧道目标必须写 `127.0.0.1`，不要写 `localhost`。** 部分服务器的 `localhost`
+> 会优先解析为 IPv6 `::1`，而 web 只监听 IPv4 `127.0.0.1`，否则会出现
+> `channel ... open failed: connect failed: Connection refused`。
+> 前面的本地端口和浏览器地址仍可使用 `localhost`。
 
 保持窗口连接，然后本地浏览器访问：
 
@@ -393,7 +398,7 @@ http://localhost:8080
 如果本地 8080 已被占用：
 
 ```bash
-ssh -N -L 9090:localhost:8080 root@<服务器IP>
+ssh -N -L 9090:127.0.0.1:8080 root@<服务器IP>
 ```
 
 此时访问 `http://localhost:9090`。

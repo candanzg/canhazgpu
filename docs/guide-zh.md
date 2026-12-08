@@ -349,10 +349,15 @@ canhazgpu web --port 8080 --host 127.0.0.1
 然后在**你自己电脑的终端**（Windows PowerShell / macOS / Linux 均可）建立隧道：
 
 ```bash
-ssh -N -L 8080:localhost:8080 <用户名>@<服务器IP>
-# 例：ssh -N -L 8080:localhost:8080 root@192.168.0.158
-# SSH 非 22 端口时加 -p：ssh -p 2222 -N -L 8080:localhost:8080 root@服务器IP
+ssh -N -L 8080:127.0.0.1:8080 <用户名>@<服务器IP>
+# 例：ssh -N -L 8080:127.0.0.1:8080 root@192.168.0.158
+# SSH 非 22 端口时加 -p：ssh -p 2222 -N -L 8080:127.0.0.1:8080 root@服务器IP
 ```
+
+> **隧道目标必须写 `127.0.0.1`，不要写 `localhost`。** 部分服务器的 `localhost`
+> 会优先解析为 IPv6 `::1`，而 web 只监听 IPv4 `127.0.0.1`，此时会出现
+> `channel ... open failed: connect failed: Connection refused`。
+> 前面的本地端口和浏览器地址仍可使用 `localhost`。
 
 保持该窗口连接（`-N` 表示只转发、不打开远程 shell，窗口停着不动是正常现象），
 本地浏览器打开：
@@ -364,8 +369,8 @@ http://localhost:8080
 说明：
 
 - 原理是把**本地 8080** 转发到服务器的 `127.0.0.1:8080`，因此必须在有浏览器的那台电脑上建隧道。
-- 本地 8080 被占用时换本地端口，例如 `ssh -N -L 9090:localhost:8080 root@服务器IP`，再访问 `http://localhost:9090`。
-- macOS / Linux 想挂后台可加 `-f`：`ssh -f -N -L 8080:localhost:8080 root@服务器IP`。
+- 本地 8080 被占用时换本地端口，例如 `ssh -N -L 9090:127.0.0.1:8080 root@服务器IP`，再访问 `http://localhost:9090`。
+- macOS / Linux 想挂后台可加 `-f`：`ssh -f -N -L 8080:127.0.0.1:8080 root@服务器IP`。
 - 关闭隧道窗口即断开；服务器上的 web 进程不受影响，重连隧道即可再次访问。
 
 ---

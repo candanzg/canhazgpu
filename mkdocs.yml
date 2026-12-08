@@ -71,6 +71,7 @@ nav:
     - Scheduled Bookings: usage-schedule.md
     - Releasing GPUs: usage-release.md
     - Status Monitoring: usage-status.md
+    - NPU 使用说明 (中文): usage-npu-zh.md
   - Features:
     - GPU Validation: features-validation.md
     - Unreserved Usage Detection: features-unreserved.md
