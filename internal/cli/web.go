@@ -131,19 +131,46 @@ type webServer struct {
 	localhostAvail bool // Whether localhost Redis is available
 }
 
+func (ws *webServer) dashboardDeviceInfo(ctx context.Context) (model, label string) {
+	label = "GPU"
+	var statuses []gpu.GPUStatusInfo
+	var err error
+	if ws.demo {
+		statuses = ws.generateDemoStatus()
+	} else {
+		statuses, err = ws.engine.GetGPUStatus(ctx)
+	}
+	if err == nil {
+		for _, status := range statuses {
+			if strings.EqualFold(status.Provider, "NPU") {
+				label = "NPU"
+			}
+			if model == "" && status.GPUModel != "" {
+				model = status.GPUModel
+			}
+		}
+	}
+	if model == "" {
+		model = label
+	}
+	return model, label
+}
+
 func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
 	// Get system hostname
 	hostname, err := os.Hostname()
 	if err != nil {
 		hostname = "unknown"
 	}
+	deviceModel, deviceLabel := ws.dashboardDeviceInfo(r.Context())
+	dashboardTitle := fmt.Sprintf("%s-101.245.97.156 Dashboard", deviceModel)
 
 	tmpl := `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>canhazgpu Dashboard</title>
+    <title>{{.DashboardTitle}}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
@@ -739,8 +766,8 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
         <div class="container">
             <div class="header-content">
                 <div class="header-text">
-                    <h1>canhazgpu Dashboard{{if .Demo}} (DEMO){{end}}</h1>
-                    <div class="subtitle">GPU Reservation System Monitor - {{.Hostname}}</div>
+                    <h1>{{.DashboardTitle}}{{if .Demo}} (DEMO){{end}}</h1>
+                    <div class="subtitle">{{.DeviceLabel}} Reservation System Monitor - {{.Hostname}}</div>
                 </div>
                 <div class="header-icons">
                     <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
@@ -748,12 +775,12 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
                             <path d="M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.4 6.35,17.41C9.37,20.43 14,20.54 17.33,17.97Z"/>
                         </svg>
                     </button>
-                    <a href="https://blog.russellbryant.net/canhazgpu/" target="_blank" title="Documentation">
+                    <a href="https://github.com/candanzg/canhazgpu/blob/main/docs/usage-npu-zh.md" target="_blank" title="Documentation">
                         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
                         </svg>
                     </a>
-                    <a href="https://github.com/russellb/canhazgpu" target="_blank" title="GitHub Repository">
+                    <a href="https://github.com/candanzg/canhazgpu" target="_blank" title="GitHub Repository">
                         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.16 13.81,16.41C14.17,16.72 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z"/>
                         </svg>
@@ -783,14 +810,14 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
                     <svg viewBox="0 0 24 24"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg>
                     All Hosts
                 </button>
-                <h2 id="gpu-section-title">GPU Status</h2>
+                <h2 id="gpu-section-title">{{.DeviceLabel}} Status</h2>
             </div>
             <div class="controls">
                 <button onclick="refreshStatus()">↻ Refresh</button>
                 <button onclick="toggleExpandAll()" id="expand-all-btn">⤧ Expand All</button>
                 <div class="timestamp" id="status-timestamp"></div>
             </div>
-            <div id="gpu-status" class="loading">Loading GPU status...</div>
+            <div id="gpu-status" class="loading">Loading {{.DeviceLabel}} status...</div>
         </div>
 
         <!-- Queue Section -->
@@ -804,7 +831,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
         </div>
 
         <div class="section{{if .MultiHost}} hidden{{end}}" id="report-section">
-            <h2>GPU Reservation Report</h2>
+            <h2>{{.DeviceLabel}} Reservation Report</h2>
             <div class="controls">
                 <div class="control-group">
                     <label for="days-select">Time Period:</label>
@@ -929,7 +956,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
                 const waitTimeClass = getWaitTimeClass(waitSeconds);
                 const requested = entry.requested_ids && entry.requested_ids.length > 0
                     ? 'IDs: ' + entry.requested_ids.join(',')
-                    : entry.requested_count + ' GPUs';
+                    : entry.requested_count + ' {{.DeviceLabel}}s';
                 const allocated = entry.allocated_gpus ? entry.allocated_gpus.length : 0;
                 const total = entry.requested_ids && entry.requested_ids.length > 0
                     ? entry.requested_ids.length
@@ -953,7 +980,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
             // Summary section
             const remainingGPUs = data.total_gpus_requested - data.total_gpus_allocated;
             html += '<div class="queue-summary">';
-            html += 'Total: ' + data.total_waiting + ' entries waiting for ' + remainingGPUs + ' GPUs';
+            html += 'Total: ' + data.total_waiting + ' entries waiting for ' + remainingGPUs + ' {{.DeviceLabel}}s';
             if (data.total_gpus_allocated > 0) {
                 html += ' (' + data.total_gpus_allocated + ' partially allocated)';
             }
@@ -1129,7 +1156,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
             html += '<th class="' + (hostsSortColumn === 'total' ? 'sorted' : '') + '" onclick="sortHosts(\'total\')">Total<span class="sort-indicator">' + (hostsSortColumn === 'total' ? sortIndicator : '↕') + '</span></th>';
             html += '<th class="' + (hostsSortColumn === 'available' ? 'sorted' : '') + '" onclick="sortHosts(\'available\')">Available<span class="sort-indicator">' + (hostsSortColumn === 'available' ? sortIndicator : '↕') + '</span></th>';
             html += '<th class="' + (hostsSortColumn === 'in_use' ? 'sorted' : '') + '" onclick="sortHosts(\'in_use\')">In Use<span class="sort-indicator">' + (hostsSortColumn === 'in_use' ? sortIndicator : '↕') + '</span></th>';
-            html += '<th class="' + (hostsSortColumn === 'models' ? 'sorted' : '') + '" onclick="sortHosts(\'models\')">GPU Models<span class="sort-indicator">' + (hostsSortColumn === 'models' ? sortIndicator : '↕') + '</span></th>';
+            html += '<th class="' + (hostsSortColumn === 'models' ? 'sorted' : '') + '" onclick="sortHosts(\'models\')">{{.DeviceLabel}} Models<span class="sort-indicator">' + (hostsSortColumn === 'models' ? sortIndicator : '↕') + '</span></th>';
             html += '</tr></thead>';
             html += '<tbody>';
 
@@ -1183,7 +1210,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
             document.getElementById('report-section').classList.remove('hidden');
             document.getElementById('queue-section').classList.remove('hidden');
             document.getElementById('back-to-hosts').classList.remove('hidden');
-            document.getElementById('gpu-section-title').textContent = 'GPU Status - ' + hostName;
+            document.getElementById('gpu-section-title').textContent = '{{.DeviceLabel}} Status - ' + hostName;
 
             // Switch from hosts refresh to status/report/queue refresh
             clearInterval(hostsRefreshInterval);
@@ -1205,7 +1232,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
             document.getElementById('report-section').classList.add('hidden');
             document.getElementById('queue-section').classList.add('hidden');
             document.getElementById('back-to-hosts').classList.add('hidden');
-            document.getElementById('gpu-section-title').textContent = 'GPU Status';
+            document.getElementById('gpu-section-title').textContent = '{{.DeviceLabel}} Status';
 
             // Switch from status/report/queue refresh to hosts refresh
             clearInterval(statusRefreshInterval);
@@ -1234,7 +1261,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
             const container = document.getElementById('gpu-status');
             
             if (!data || data.length === 0) {
-                container.innerHTML = '<div class="error">No GPU data available</div>';
+                container.innerHTML = '<div class="error">No {{.DeviceLabel}} data available</div>';
                 return;
             }
 
@@ -1292,7 +1319,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
                 html += '</div>';
                 
                 html += '<div class="gpu-header-center">';
-                html += '<div class="gpu-id">GPU ' + gpu.gpu_id + '</div>';
+                html += '<div class="gpu-id">{{.DeviceLabel}} ' + gpu.gpu_id + '</div>';
                 
                 if (summary) {
                     html += '<div class="gpu-summary">' + summary + '</div>';
@@ -1398,7 +1425,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
             let html = '<table class="usage-table">';
             html += '<thead><tr>';
             html += '<th>User</th>';
-            html += '<th>GPU Hours</th>';
+            html += '<th>{{.DeviceLabel}} Hours</th>';
             html += '<th>Percentage</th>';
             html += '<th>Run</th>';
             html += '<th>Manual</th>';
@@ -1453,7 +1480,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
                 const data = await fetchStatus(isMultiHost ? selectedHost : null);
                 renderStatus(data);
             } catch (error) {
-                container.innerHTML = '<div class="error">Failed to load GPU status: ' + error.message + '</div>';
+                container.innerHTML = '<div class="error">Failed to load {{.DeviceLabel}} status: ' + error.message + '</div>';
             } finally {
                 container.classList.remove('refreshing');
             }
@@ -1603,7 +1630,7 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
                 const data = await fetchStatus();
                 renderStatus(data);
             } catch (error) {
-                container.innerHTML = showRetryableError('Failed to load GPU status: ' + error.message, 'refreshStatus()');
+                container.innerHTML = showRetryableError('Failed to load {{.DeviceLabel}} status: ' + error.message, 'refreshStatus()');
             }
         }
 
@@ -1643,11 +1670,15 @@ func (ws *webServer) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html")
 	if err := t.Execute(w, struct {
 		Hostname       string
+		DashboardTitle string
+		DeviceLabel    string
 		Demo           bool
 		MultiHost      bool
 		LocalhostAvail bool
 	}{
 		Hostname:       hostname,
+		DashboardTitle: dashboardTitle,
+		DeviceLabel:    deviceLabel,
 		Demo:           ws.demo,
 		MultiHost:      multiHost,
 		LocalhostAvail: ws.localhostAvail,
