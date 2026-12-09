@@ -55,7 +55,7 @@ def main():
         home = Path("/data1") / username
         home.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
-            ["useradd", "-m", "-U", "-G", "HwHiAiUser", "-d", str(home), "-s", "/bin/bash", username],
+            ["useradd", "-m", "-U", "-G", "HwHiAiUser,docker", "-d", str(home), "-s", "/bin/bash", username],
             check=True,
         )
 
